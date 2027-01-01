@@ -47,7 +47,7 @@ flowchart LR
     end
 
     subgraph HW["1-DOF Mechatronic Plant"]
-        MOT["JGA25-370 DC Gearmotor\n(12 V, 103:1) + L298N"]
+        MOT["JGA25-370 DC Gearmotor\n(12 V, 103:1) + TB6612FNG"]
         ENC["Quadrature Magnetic\nEncoder (6-pin)"]
         LC["5 kg Load Cell +\nHX711 (24-bit ADC)"]
         ARM["3D-Printed Arm\n(6 Zero-Support FDM Parts)"]
@@ -73,13 +73,23 @@ For the full control-loop breakdown, filtering rationale, and digital twin pipel
 | **Degrees of Freedom** | 1-DOF planar rotational joint (`±70°` physical safety stops, `±90°` software range) |
 | **Control Frequency** | `1,000 Hz` (`Ts = 1 ms`), configurable `100 Hz – 10 kHz` via serial protocol |
 | **Control Topology** | Discrete cascade (Tustin discretization): **Impedance → Torque PI → Lead Network + Velocity PI** with anti-windup and deadzone compensation |
-| **Actuation** | JGA25-370 DC gearmotor (`12 V`, `N = 103:1`) driven by an L298N H-bridge |
+| **Actuation** | JGA25-370 DC gearmotor (`12 V`, `N = 103:1`) driven by a **TB6612FNG** MOSFET H-bridge (`±12 V`, `20 kHz` PWM, minimal deadzone `+0.18 V / −0.22 V`) |
 | **Position / Velocity Sensing** | Rear magnetic quadrature encoder with configurable EMA velocity filtering |
 | **Force / Torque Sensing** | `5 kg` aluminum load cell (`d = 0.20 m` lever arm) + `24-bit` HX711 ADC on a dedicated non-blocking thread (~80 Hz) |
 | **Outlier Rejection** | 5-sample median filter + 2nd-order Tustin Butterworth low-pass filter (`~36 Hz` effective cutoff) |
 | **Mechanics** | 6 custom CAD parts engineered for flat-bed **FDM printing with zero supports** |
 | **Telemetry & Serious Game** | Native multiplatform Rust desktop suite (macOS ARM64/Intel, Windows, Linux) supporting up to 10 live overlayed signals and 7 progressive torque levels (`0.50 – 3.50 N·m`) |
 | **Digital Twin** | Blender 5.3 Cycles (`Metal GPU`) scene mapping live telemetry and Serious Game feeds directly onto 3D geometry |
+
+---
+
+## Verified Control & Experimental Results
+
+- **Frequency-Domain Identification:** Second-order plant $G_v(s) = \dfrac{4415}{s^2 + 180.8s + 7774}$ with estimated physical parameters ($R_a$, $L_a$, $K_m$, $B_m$, $J_m$).
+- **Inner Velocity Loop (PI + Lead):** Phase margin `PM = 67.38°`, overshoot `Mp < 1%`, settling time `ts ≈ 10 ms` at `1 kHz` (`Ts = 1 ms`).
+- **Torque Loop (PI):** Nyquist stability `Z = 0`, minimum distance to critical point `d_min = 0.921` (`80 SPS`) / `0.665` (`10 SPS`); mixed-sensitivity noise attenuation **`-22.7 dB` (`>92%`)** against `HX711` `80/120 Hz` noise; bidirectional hardware tracking from **`-0.50` to `+0.72 N·m`** with clean `0.00 V` rest state.
+- **Outer Impedance Loop:** **`63.8%`** RMS angular error reduction (`Kv = 0–10 N·m/rad`; human-in-the-loop validation `Kv,rms = 1.09` vs `1.00 N·m/rad` target). Virtual damping `Bv` yields **`46%`** velocity peak reduction, **`38%`** transient torque peak reduction, and **`0%`** overshoot.
+- **Verification & Documentation:** **`80` passing unit tests** (`46 monitor + 34 protocol`, `0` failed), configurable torque safety limits, 4 clinical Serious Game therapy modes, and a **20-page IEEE LaTeX report**.
 
 ---
 
@@ -108,7 +118,7 @@ For the full control-loop breakdown, filtering rationale, and digital twin pipel
 Developed by **Juan Felipe Bonilla Albarracín** — Electronic & Control Engineering student focused on **embedded Rust, robotic control systems, PCB/CAD design, and photorealistic 3D product visualization**.
 
 - Interested in a **technical walkthrough**, **collaboration**, or **custom control / hardware / 3D digital twin work**?
-- Reach out via **GitHub** ([@JuanFelipeBonilla](https://github.com/JuanFelipeBonilla)) or send a direct message on **LinkedIn**.
+- Reach out via **GitHub** ([@JuanFelipeBonilla](https://github.com/JuanFelipeBonilla)) or **Email** ([jfbonilla94@gmail.com](mailto:jfbonilla94@gmail.com)).
 
 ---
 

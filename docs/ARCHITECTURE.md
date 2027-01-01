@@ -9,8 +9,8 @@ This document summarizes the engineering architecture of the **1-DOF Upper-Limb 
 In robotic rehabilitation, moving a joint aggressively is unsafe. The controller prioritizes **smooth physical interaction (haptic transparency)** and **bounded actuation** by nesting three discrete loops discretized via the **bilinear (Tustin) transform**:
 
 ```text
-  θ_ref ──►(+)──►[ Virtual Impedance ]──► τ_ref ──►(+)──►[ Torque PI ]──► ω_ref ──►(+)──►[ Lead Filter ]──►[ Velocity PI ]──►[ Deadzone Comp. ]──► Plant (JGA25 + Arm)
-            ▲      Kv·e − Bv·ω                      ▲      Anti-windup             ▲         (Tustin)         Anti-windup       (+4 V / −3 V)          │   │
+  θ_ref ──►(+)──►[ Virtual Impedance ]──► τ_ref ──►(+)──►[ Torque PI ]──► ω_ref ──►(+)──►[ Lead Filter ]──►[ Velocity PI ]──►[ Opt. Light DZ Comp. ]──► Plant (JGA25 + TB6612FNG)
+            ▲      Kv·e − Bv·ω                      ▲      Anti-windup             ▲         (Tustin)         Anti-windup         (+0.18 V / −0.22 V)            │   │
             │                                       │                              │                                                                 │   │
             └─────────────── θ (Encoder) ───────────┼──────────────────────────────┘◄────────────────────────── ω (Filtered EMA) ────────────────────┘   │
                                                     │                                                                                                    │
@@ -22,7 +22,7 @@ In robotic rehabilitation, moving a joint aggressively is unsafe. The controller
 - **Virtual impedance law:**
   $$\tau_{\text{ref}} = K_v \cdot (\theta_{\text{ref}} - \theta) - B_v \cdot \omega$$
   Allowing stiffness ($K_v$) and damping ($B_v$) to be tuned live for compliant human-robot interaction.
-- **Deadzone linear pre-compensation:** Offsets static gearbox friction (`+4 V / -3 V` asymmetric compensation) to improve low-speed smoothness during patient-guided exercises.
+- **Driver & optional light deadzone pre-compensation:** Actuated by a **TB6612FNG** MOSFET H-bridge (`±12 V`, `20 kHz` PWM) with practically negligible deadzone (`+0.18 V / −0.22 V`, `<1.9%` of full scale), requiring only optional light asymmetric compensation for low-speed smoothness during patient-guided exercises.
 - **Variable sampling period:** Firmware supports adjusting the timer period (`100 µs – 10 ms`) for experimental stability and phase-margin studies.
 
 ---
